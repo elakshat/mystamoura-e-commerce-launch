@@ -7,7 +7,21 @@ import { SEOHead } from '@/components/seo/SEOHead';
 import { GiftBox } from '@/components/brand/GiftBox';
 import { trackPurchase } from '@/lib/gtag';
 import { trackPixelPurchase } from '@/lib/meta-pixel';
-import { trackPixelEvent } from '@/utils/metaPixel';
+
+// Remembers which orders were already reported, so reloading or reopening
+// the success page never sends the same purchase to Meta or Google twice.
+const TRACKED_KEY = 'mystamoura:tracked-orders';
+
+function claimPurchase(orderNumber: string): boolean {
+  try {
+    const seen: string[] = JSON.parse(localStorage.getItem(TRACKED_KEY) || '[]');
+    if (seen.includes(orderNumber)) return false;
+    localStorage.setItem(TRACKED_KEY, JSON.stringify([...seen, orderNumber].slice(-50)));
+  } catch {
+    // Storage blocked: still report once for this page view.
+  }
+  return true;
+}
 
 export default function OrderSuccessPage() {
   const location = useLocation();
@@ -22,14 +36,9 @@ export default function OrderSuccessPage() {
   useEffect(() => {
     if (!tracked.current && orderNumber !== 'N/A' && orderTotal > 0) {
       tracked.current = true;
+      if (!claimPurchase(orderNumber)) return;
       trackPurchase(orderNumber, orderTotal, orderItems);
       trackPixelPurchase(orderNumber, orderTotal, orderItems);
-      trackPixelEvent('Purchase', {
-        value: orderTotal,
-        currency: 'INR',
-        content_type: 'product',
-        order_id: orderNumber,
-      });
     }
   }, [orderNumber, orderTotal, orderItems]);
 

@@ -17,7 +17,7 @@ const NotFound = () => {
 
   return (
     <MainLayout>
-      <SEOHead title="Page Not Found" description="The page you're looking for doesn't exist." />
+      <SEOHead title="Page Not Found" description="The page you're looking for doesn't exist." noindex />
       <section className="on-nuit grain relative overflow-hidden">
         <div className="container relative z-[2] mx-auto flex min-h-[75vh] flex-col items-center justify-center px-5 py-24 text-center md:px-12">
           <motion.p

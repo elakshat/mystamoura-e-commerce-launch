@@ -7,6 +7,11 @@
 let PIXEL_ID: string | null = null;
 let initialized = false;
 
+// Events fired before the pixel finishes loading (e.g. a purchase on a page
+// opened straight from the payment gateway) wait here and are sent on init.
+const pending: Array<() => void> = [];
+const MAX_PENDING = 50;
+
 declare global {
   interface Window {
     fbq: (...args: any[]) => void;
@@ -44,16 +49,46 @@ export function initMetaPixel(pixelId?: string) {
 
   window.fbq('init', PIXEL_ID);
   window.fbq('track', 'PageView');
+
+  pending.splice(0).forEach((send) => send());
 }
 
 function isReady(): boolean {
   return initialized && typeof window.fbq === 'function';
 }
 
+/** Send now if the pixel is ready, otherwise as soon as it initialises. */
+function whenReady(send: () => void) {
+  if (isReady()) {
+    send();
+  } else if (pending.length < MAX_PENDING) {
+    pending.push(send);
+  }
+}
+
 /** Track a page view – call on every route change */
 export function trackPixelPageView() {
+  // Not queued: initMetaPixel already sends the first PageView itself.
   if (!isReady()) return;
   window.fbq('track', 'PageView');
+}
+
+/** Track ViewContent (product page) */
+export function trackPixelViewContent(item: {
+  id: string;
+  name: string;
+  price: number;
+  currency?: string;
+}) {
+  whenReady(() =>
+    window.fbq('track', 'ViewContent', {
+      content_ids: [item.id],
+      content_name: item.name,
+      content_type: 'product',
+      value: item.price,
+      currency: item.currency || 'INR',
+    })
+  );
 }
 
 /** Track AddToCart */
@@ -64,15 +99,14 @@ export function trackPixelAddToCart(item: {
   quantity: number;
   currency?: string;
 }) {
-  if (!isReady()) return;
-  window.fbq('track', 'AddToCart', {
+  whenReady(() => window.fbq('track', 'AddToCart', {
     content_ids: [item.id],
     content_name: item.name,
     content_type: 'product',
     value: item.price * item.quantity,
     currency: item.currency || 'INR',
     num_items: item.quantity,
-  });
+  }));
 }
 
 /** Track InitiateCheckout */
@@ -80,8 +114,7 @@ export function trackPixelInitiateCheckout(
   items: Array<{ id: string; name: string; price: number; quantity: number }>,
   value: number
 ) {
-  if (!isReady()) return;
-  window.fbq('track', 'InitiateCheckout', {
+  whenReady(() => window.fbq('track', 'InitiateCheckout', {
     content_ids: items.map((i) => i.id),
     contents: items.map((i) => ({
       id: i.id,
@@ -91,7 +124,7 @@ export function trackPixelInitiateCheckout(
     num_items: items.reduce((s, i) => s + i.quantity, 0),
     value,
     currency: 'INR',
-  });
+  }));
 }
 
 /** Track Purchase */
@@ -100,8 +133,7 @@ export function trackPixelPurchase(
   value: number,
   items: Array<{ id: string; name: string; price: number; quantity: number }>
 ) {
-  if (!isReady()) return;
-  window.fbq('track', 'Purchase', {
+  whenReady(() => window.fbq('track', 'Purchase', {
     content_ids: items.map((i) => i.id),
     contents: items.map((i) => ({
       id: i.id,
@@ -112,5 +144,5 @@ export function trackPixelPurchase(
     value,
     currency: 'INR',
     order_id: transactionId,
-  });
+  }, { eventID: `purchase-${transactionId}` }));
 }

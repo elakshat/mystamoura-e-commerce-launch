@@ -17,10 +17,10 @@ import { useReviewStats } from '@/hooks/useReviews';
 import { StickyAddToCart } from '@/components/products/StickyAddToCart';
 import { VariantSelector } from '@/components/products/VariantSelector';
 import { toast } from 'sonner';
-import { Helmet } from 'react-helmet-async';
+import { SEOHead } from '@/components/seo/SEOHead';
 import { ProductVariantInfo } from '@/types';
 import { trackViewItem } from '@/lib/gtag';
-import { trackPixelEvent } from '@/utils/metaPixel';
+import { trackPixelViewContent } from '@/lib/meta-pixel';
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -64,12 +64,11 @@ export default function ProductDetailPage() {
         price: product.sale_price && product.sale_price < product.price ? product.sale_price : product.price,
         currency: product.currency,
       });
-      trackPixelEvent('ViewContent', {
-        content_ids: [product.id],
-        content_name: product.name,
-        content_type: 'product',
-        value: product.sale_price && product.sale_price < product.price ? product.sale_price : product.price,
-        currency: product.currency || 'INR',
+      trackPixelViewContent({
+        id: product.id,
+        name: product.name,
+        price: product.sale_price && product.sale_price < product.price ? product.sale_price : product.price,
+        currency: product.currency,
       });
     }
   }, [product?.id]);
@@ -142,6 +141,7 @@ export default function ProductDetailPage() {
   if (!product) {
     return (
       <MainLayout>
+        <SEOHead title="Fragrance not found" description="This fragrance could not be found. Browse the full Mystamoura collection." noindex />
         <div className="container mx-auto px-5 py-28 text-center md:px-12">
           <p className="eyebrow mb-5 text-brass">Not found</p>
           <h1 className="display-md mb-8">This fragrance has <em className="font-light">drifted away</em></h1>
@@ -194,13 +194,14 @@ export default function ProductDetailPage() {
 
   return (
     <MainLayout>
-      <Helmet>
-        <title>{product.name} | Mystamoura</title>
-        <meta name="description" content={product.description || `Buy ${product.name} - Premium fragrance from Mystamoura`} />
-        <meta property="og:title" content={`${product.name} | Mystamoura`} />
-        <meta property="og:description" content={product.description || ''} />
-        {product.images?.[0] && <meta property="og:image" content={product.images[0]} />}
-      </Helmet>
+      <SEOHead
+        title={`${product.name}${product.size ? ` ${product.size}` : ''}`}
+        description={product.description || `Buy ${product.name} by Mystamoura, a long-lasting luxury fragrance.`}
+        image={product.images?.[0] || undefined}
+        type="product"
+        price={product.sale_price && product.sale_price < product.price ? product.sale_price : product.price}
+        currency={product.currency || 'INR'}
+      />
 
       <div className="container mx-auto px-5 pb-16 pt-6 md:px-12 md:pb-24 md:pt-8">
         {/* Breadcrumb */}

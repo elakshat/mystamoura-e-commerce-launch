@@ -280,23 +280,26 @@ function render(template, page) {
   const image = esc(page.image || DEFAULT_IMAGE);
   let html = template;
 
+  // data-rh="true" lets react-helmet-async (SEOHead) replace these tags when
+  // the app loads, so browsers never end up with two copies of each.
+  const RH = 'data-rh="true"';
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
-  html = html.replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${description}" />`);
+  html = html.replace(/<meta\s[^>]*name="description"[^>]*\/>/, `<meta name="description" ${RH} content="${description}" />`);
   html = html.replace(/<meta\s+name="keywords"[\s\S]*?\/>\s*/, '');
-  html = setTag(html, /<link rel="canonical"[^>]*\/>/, `<link rel="canonical" href="${canonical}" />`);
-  html = setTag(html, /<meta property="og:title"[^>]*\/>/, `<meta property="og:title" content="${title}" />`);
-  html = setTag(html, /<meta property="og:description"[^>]*\/>/, `<meta property="og:description" content="${description}" />`);
-  html = setTag(html, /<meta property="og:type"[^>]*\/>/, `<meta property="og:type" content="${page.type || 'website'}" />`);
-  html = setTag(html, /<meta property="og:url"[^>]*\/>/, `<meta property="og:url" content="${canonical}" />`);
-  html = setTag(html, /<meta property="og:image"[^>]*\/>/, `<meta property="og:image" content="${image}" />`);
-  html = setTag(html, /<meta name="twitter:title"[^>]*\/>/, `<meta name="twitter:title" content="${title}" />`);
-  html = setTag(html, /<meta name="twitter:description"[^>]*\/>/, `<meta name="twitter:description" content="${description}" />`);
-  html = setTag(html, /<meta name="twitter:image"[^>]*\/>/, `<meta name="twitter:image" content="${image}" />`);
+  html = setTag(html, /<link rel="canonical"[^>]*\/>/, `<link rel="canonical" ${RH} href="${canonical}" />`);
+  html = setTag(html, /<meta[^>]*property="og:title"[^>]*\/>/, `<meta ${RH} property="og:title" content="${title}" />`);
+  html = setTag(html, /<meta[^>]*property="og:description"[^>]*\/>/, `<meta ${RH} property="og:description" content="${description}" />`);
+  html = setTag(html, /<meta[^>]*property="og:type"[^>]*\/>/, `<meta ${RH} property="og:type" content="${page.type || 'website'}" />`);
+  html = setTag(html, /<meta[^>]*property="og:url"[^>]*\/>/, `<meta ${RH} property="og:url" content="${canonical}" />`);
+  html = setTag(html, /<meta[^>]*property="og:image"[^>]*\/>/, `<meta ${RH} property="og:image" content="${image}" />`);
+  html = setTag(html, /<meta[^>]*name="twitter:title"[^>]*\/>/, `<meta ${RH} name="twitter:title" content="${title}" />`);
+  html = setTag(html, /<meta[^>]*name="twitter:description"[^>]*\/>/, `<meta ${RH} name="twitter:description" content="${description}" />`);
+  html = setTag(html, /<meta[^>]*name="twitter:image"[^>]*\/>/, `<meta ${RH} name="twitter:image" content="${image}" />`);
 
   const extraHead = [];
   if (page.type === 'product' && page.price) {
-    extraHead.push(`<meta property="product:price:amount" content="${page.price}" />`);
-    extraHead.push(`<meta property="product:price:currency" content="${page.currency}" />`);
+    extraHead.push(`<meta ${RH} property="product:price:amount" content="${page.price}" />`);
+    extraHead.push(`<meta ${RH} property="product:price:currency" content="${page.currency}" />`);
   }
   for (const data of page.jsonLd || []) {
     extraHead.push(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`);
