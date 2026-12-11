@@ -4,6 +4,8 @@ import { MainLayout } from '@/components/layout/MainLayout';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { useProducts, useCategories } from '@/hooks/useProducts';
 import { cn } from '@/lib/utils';
+import { SEOHead } from '@/components/seo/SEOHead';
+import NotFound from './NotFound';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -14,8 +16,16 @@ export default function CollectionPage() {
 
   const category = categories?.find((c) => c.slug === slug);
 
+  // Unknown collection link: show the regular "page not found" screen.
+  if (categories && !category) return <NotFound />;
+
   return (
     <MainLayout>
+      <SEOHead
+        title={category ? `${category.name} Perfumes` : 'Collection'}
+        description={category?.description || (category ? `Shop the ${category.name} collection of luxury perfumes by Mystamoura.` : undefined)}
+        image={category?.image_url || undefined}
+      />
       <section className="on-nuit grain overflow-hidden">
         <div className="container relative z-[2] mx-auto grid items-center gap-10 px-5 py-14 md:px-12 md:py-0 lg:grid-cols-2">
           <motion.div

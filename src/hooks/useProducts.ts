@@ -22,11 +22,11 @@ export function useProducts(options?: { categorySlug?: string; featured?: boolea
           .from('categories')
           .select('id')
           .eq('slug', options.categorySlug)
-          .single();
+          .maybeSingle();
 
-        if (category) {
-          query = query.eq('category_id', category.id);
-        }
+        // Unknown collection: show nothing rather than the whole catalogue.
+        if (!category) return [];
+        query = query.eq('category_id', category.id);
       }
 
       const { data, error } = await query;
@@ -45,10 +45,12 @@ export function useProduct(slug: string) {
         .from('products')
         .select('*, category:categories(*)')
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
 
+      // A missing product is a normal answer (null), not an error, so the page
+      // shows its "not found" state at once instead of retrying for seconds.
       if (error) throw error;
-      return data as unknown as Product & { category: Category | null };
+      return (data ?? null) as unknown as (Product & { category: Category | null }) | null;
     },
     enabled: !!slug,
   });

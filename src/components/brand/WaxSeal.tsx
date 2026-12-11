@@ -48,6 +48,20 @@ export function WaxSeal({ className, ring }: WaxSealProps) {
           <stop offset="100%" stopColor="#000000" stopOpacity="0.35" />
         </linearGradient>
         <path id={`${id}-ring`} d="M60,60 m-35,0 a35,35 0 1,1 70,0 a35,35 0 1,1 -70,0" />
+        {/* The monogram is written once and drawn three times below, so the
+            page text reads "MA" instead of "MAMAMA". */}
+        <text
+          id={`${id}-mono`}
+          x="60"
+          y="71"
+          fontFamily="'Cormorant Garamond', Georgia, serif"
+          fontSize="30"
+          fontWeight="500"
+          textAnchor="middle"
+          letterSpacing="-1.5"
+        >
+          MA
+        </text>
       </defs>
 
       {/* molten edge */}
@@ -69,11 +83,9 @@ export function WaxSeal({ className, ring }: WaxSealProps) {
       )}
 
       {/* embossed monogram: shadow, highlight, face */}
-      <g fontFamily="'Cormorant Garamond', Georgia, serif" fontSize="30" fontWeight="500" textAnchor="middle" letterSpacing="-1.5">
-        <text x="60" y="71" fill="#220807" fillOpacity="0.7" transform="translate(1 1.2)">MA</text>
-        <text x="60" y="71" fill="#ffd9c7" fillOpacity="0.34" transform="translate(-0.8 -0.8)">MA</text>
-        <text x="60" y="71" fill="#8a2f28">MA</text>
-      </g>
+      <use href={`#${id}-mono`} fill="#220807" fillOpacity="0.7" transform="translate(1 1.2)" />
+      <use href={`#${id}-mono`} fill="#ffd9c7" fillOpacity="0.34" transform="translate(-0.8 -0.8)" />
+      <use href={`#${id}-mono`} fill="#8a2f28" />
 
       {/* specular glint */}
       <ellipse cx="42" cy="34" rx="14" ry="6" fill="#ffffff" fillOpacity="0.07" transform="rotate(-32 42 34)" />

@@ -6,6 +6,25 @@ let GA_MEASUREMENT_ID: string | null = null;
 let gaReady = false;
 let initPromise: Promise<void> | null = null;
 
+// Events fired before GA is set up (e.g. a purchase on a page opened straight
+// from the payment gateway) wait here and are sent once initGA runs.
+const pending: Array<() => void> = [];
+const MAX_PENDING = 50;
+
+function flushPending() {
+  if (!isReady()) return;
+  pending.splice(0).forEach((send) => send());
+}
+
+/** Send an event now if GA is ready, otherwise as soon as it initialises. */
+function sendEvent(name: string, params: Record<string, unknown>) {
+  if (isReady()) {
+    window.gtag('event', name, params);
+  } else if (pending.length < MAX_PENDING) {
+    pending.push(() => window.gtag('event', name, params));
+  }
+}
+
 /**
  * Set the measurement ID (called from RouteTracker after fetching from DB).
  * Then inject the gtag script.
@@ -18,7 +37,10 @@ export function initGA(measurementId?: string) {
   GA_MEASUREMENT_ID = id;
 
   // Prevent duplicate script injection
-  if (document.querySelector(`script[src*="googletagmanager.com/gtag"]`)) return;
+  if (document.querySelector(`script[src*="googletagmanager.com/gtag"]`)) {
+    flushPending();
+    return;
+  }
 
   window.dataLayer = window.dataLayer || [];
   window.gtag = function (...args: any[]) {
@@ -34,6 +56,8 @@ export function initGA(measurementId?: string) {
     gaReady = true;
   };
   document.head.appendChild(script);
+
+  flushPending();
 }
 
 function isReady() {
@@ -42,8 +66,7 @@ function isReady() {
 
 // Track page views
 export function trackPageView(path: string, title?: string) {
-  if (!isReady()) return;
-  window.gtag('event', 'page_view', {
+  sendEvent('page_view', {
     page_path: path,
     page_title: title || document.title,
   });
@@ -57,8 +80,7 @@ export function trackViewItem(item: {
   variant?: string;
   currency?: string;
 }) {
-  if (!isReady()) return;
-  window.gtag('event', 'view_item', {
+  sendEvent('view_item', {
     currency: item.currency || 'INR',
     value: item.price,
     items: [{
@@ -72,20 +94,17 @@ export function trackViewItem(item: {
 
 // Track search
 export function trackSearch(searchTerm: string) {
-  if (!isReady()) return;
-  window.gtag('event', 'search', { search_term: searchTerm });
+  sendEvent('search', { search_term: searchTerm });
 }
 
 // Track login
 export function trackLogin(method: string = 'email') {
-  if (!isReady()) return;
-  window.gtag('event', 'login', { method });
+  sendEvent('login', { method });
 }
 
 // Track sign_up
 export function trackSignUp(method: string = 'email') {
-  if (!isReady()) return;
-  window.gtag('event', 'sign_up', { method });
+  sendEvent('sign_up', { method });
 }
 
 // Ecommerce: add_to_cart
@@ -96,8 +115,7 @@ export function trackAddToCart(item: {
   variant?: string;
   quantity: number;
 }) {
-  if (!isReady()) return;
-  window.gtag('event', 'add_to_cart', {
+  sendEvent('add_to_cart', {
     currency: 'INR',
     value: item.price * item.quantity,
     items: [
@@ -120,8 +138,7 @@ export function trackBeginCheckout(items: Array<{
   variant?: string;
   quantity: number;
 }>, value: number) {
-  if (!isReady()) return;
-  window.gtag('event', 'begin_checkout', {
+  sendEvent('begin_checkout', {
     currency: 'INR',
     value,
     items: items.map((i) => ({
@@ -142,8 +159,7 @@ export function trackPurchase(transactionId: string, value: number, items: Array
   variant?: string;
   quantity: number;
 }>) {
-  if (!isReady()) return;
-  window.gtag('event', 'purchase', {
+  sendEvent('purchase', {
     transaction_id: transactionId,
     currency: 'INR',
     value,
